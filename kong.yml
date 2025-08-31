@@ -1,0 +1,26 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: test-service
+    url: https://api.nationalize.io
+    routes:
+      - name: test-route
+        paths:
+          - /test
+        strip_path: true
+        preserve_host: false   
+
+plugins:
+  - name: myplugin
+    service: test-service
+    config:
+      paths: /test,/test2,/test3
+      redis:
+        host: kong-redis
+        port: 6379
+        password: wsxq@1234
+        db: 0
+   
+
+      

@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  kong-redis:
+    image: redis:7-alpine
+    container_name: kong-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass wsxq@1234
+    volumes:
+      - redis_data:/data
+
+  kong:
+    image: kong:3.4
+    container_name: kong-gateway
+    environment:
+      KONG_DATABASE: off
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_PLUGINS: myplugin
+      KONG_PLUGINSERVER_NAMES: myplugin
+      KONG_PLUGINSERVER_MYPLUGIN_SOCKET: /usr/local/kong/myplugin.socket
+      KONG_PLUGINSERVER_MYPLUGIN_START_CMD: /usr/local/kong/myplugin
+      KONG_PLUGINSERVER_MYPLUGIN_QUERY_CMD: /usr/local/kong/myplugin -dump
+    volumes:
+      - ./kong.yml:/kong/declarative/kong.yml:ro
+      - ./myplugin:/usr/local/kong/myplugin:ro
+    
+    ports:
+      - "8000:8000"  # Kong Proxy
+      - "8001:8001"  # Kong Admin API
+      # - "8443:8443"  # Kong Proxy SSL
+      # - "8444:8444"  # Kong Admin API SSL
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+volumes:
+  redis_data:
+
+networks:
+  default:
+    name: kong-net
+    external: true
